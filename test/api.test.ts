@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
 import { hostname } from 'node:os'
-import { getHostNames, getCanonicalHostName } from '../src/index.js'
+import { describe, expect, it } from 'vitest'
+import { getCanonicalHostName, getHostNames } from '../src/index.js'
 
 describe('public API (real OS)', () => {
   it('always includes an os.hostname entry equal to node os.hostname()', async () => {
@@ -16,10 +16,7 @@ describe('public API (real OS)', () => {
   })
 
   it('getCanonicalHostName matches getHostNames().canonical', async () => {
-    const [canonical, result] = await Promise.all([
-      getCanonicalHostName(),
-      getHostNames(),
-    ])
+    const [canonical, result] = await Promise.all([getCanonicalHostName(), getHostNames()])
     expect(canonical).toBe(result.canonical)
   })
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { DEFAULT_PRIORITY, DEFAULT_TIMEOUT_MS } from '../src/defaults.js'
 
 describe('defaults', () => {

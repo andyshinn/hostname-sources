@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { pickCanonical } from '../src/canonical.js'
 import type { HostNameEntry } from '../src/types.js'
 

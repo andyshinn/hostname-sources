@@ -60,9 +60,7 @@ export async function collect(
   opts: CollectOptions,
 ): Promise<{ names: HostNameEntry[]; errors: HostNameError[] }> {
   const selected = probes.filter(
-    (p) =>
-      p.platforms.includes(env.platform) &&
-      (opts.sources === undefined || opts.sources.includes(p.source)),
+    (p) => p.platforms.includes(env.platform) && (opts.sources === undefined || opts.sources.includes(p.source)),
   )
 
   const outcomes = await Promise.all(

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { PROBES } from '../src/probes.js'
 import type { Probe } from '../src/types.js'
 import { makeEnv, makeRunner } from './fixtures.js'
@@ -84,18 +84,13 @@ describe('avahi probes parse the dbus-send reply', () => {
 
   it('throws when the reply cannot be parsed', async () => {
     const { run } = makeRunner({ [AVAHI_SHORT]: { stdout: 'no quoted string here' } })
-    await expect(get('avahi:hostname').run(makeEnv({ run }), 2000)).rejects.toThrow(
-      /unparseable/i,
-    )
+    await expect(get('avahi:hostname').run(makeEnv({ run }), 2000)).rejects.toThrow(/unparseable/i)
   })
 })
 
 describe('no-spawn probes', () => {
   it('env:COMPUTERNAME returns the env var', async () => {
-    const v = await get('env:COMPUTERNAME').run(
-      makeEnv({ env: { COMPUTERNAME: 'DESKTOP-ABC' } }),
-      2000,
-    )
+    const v = await get('env:COMPUTERNAME').run(makeEnv({ env: { COMPUTERNAME: 'DESKTOP-ABC' } }), 2000)
     expect(v).toBe('DESKTOP-ABC')
   })
 
@@ -119,17 +114,12 @@ describe('derived:mdns synthesizes <base>.local', () => {
   })
 
   it('falls back to os.hostname when COMPUTERNAME is empty', async () => {
-    const v = await get('derived:mdns').run(
-      makeEnv({ env: {}, osHostname: () => 'fallbackhost' }),
-      2000,
-    )
+    const v = await get('derived:mdns').run(makeEnv({ env: {}, osHostname: () => 'fallbackhost' }), 2000)
     expect(v).toBe('fallbackhost.local')
   })
 
   it('throws when no base name is available', async () => {
-    await expect(
-      get('derived:mdns').run(makeEnv({ env: {}, osHostname: () => '' }), 2000),
-    ).rejects.toThrow(/no base name/i)
+    await expect(get('derived:mdns').run(makeEnv({ env: {}, osHostname: () => '' }), 2000)).rejects.toThrow(/no base name/i)
   })
 })
 

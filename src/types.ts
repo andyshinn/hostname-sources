@@ -26,11 +26,7 @@ export interface HostNameOptions {
   sources?: string[]
 }
 
-export type CommandRunner = (
-  cmd: string,
-  args: string[],
-  opts: { timeout: number },
-) => Promise<{ stdout: string }>
+export type CommandRunner = (cmd: string, args: string[], opts: { timeout: number }) => Promise<{ stdout: string }>
 
 export interface ProbeEnv {
   platform: NodeJS.Platform

@@ -9,9 +9,7 @@ export function enoent(cmd: string): Error & { code: string } {
  * A fake CommandRunner keyed by `[cmd, ...args].join(' ')`. Records every call.
  * Unknown commands throw ENOENT (simulating a tool that isn't installed).
  */
-export function makeRunner(
-  responses: Record<string, { stdout?: string; error?: unknown }>,
-): {
+export function makeRunner(responses: Record<string, { stdout?: string; error?: unknown }>): {
   run: CommandRunner
   calls: Array<{ cmd: string; args: string[]; timeout: number }>
 } {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { getHostNamesWith } from '../src/core.js'
 import { makeEnv, makeRunner } from './fixtures.js'
 
@@ -42,9 +42,7 @@ describe('getHostNamesWith — macOS', () => {
 
   it('routes the unset HostName to errors (never throwing)', async () => {
     const result = await getHostNamesWith(macEnv())
-    expect(result.errors).toEqual([
-      { source: 'scutil:HostName', reason: 'HostName: not set' },
-    ])
+    expect(result.errors).toEqual([{ source: 'scutil:HostName', reason: 'HostName: not set' }])
   })
 })
 
@@ -106,15 +104,8 @@ describe('getHostNamesWith — Windows', () => {
 
   it('includes derived:mdns in names but never picks it as canonical by default', async () => {
     const result = await getHostNamesWith(winEnv())
-    expect(result.names.map((n) => n.source)).toEqual([
-      'hostname',
-      'env:COMPUTERNAME',
-      'derived:mdns',
-      'os.hostname',
-    ])
-    expect(result.names.find((n) => n.source === 'derived:mdns')?.value).toBe(
-      'DESKTOP-ABC.local',
-    )
+    expect(result.names.map((n) => n.source)).toEqual(['hostname', 'env:COMPUTERNAME', 'derived:mdns', 'os.hostname'])
+    expect(result.names.find((n) => n.source === 'derived:mdns')?.value).toBe('DESKTOP-ABC.local')
     expect(result.canonical).toBe('DESKTOP-ABC')
     expect(result.errors).toBeUndefined()
   })

@@ -1,11 +1,6 @@
 import type { Probe } from './types.js'
 
-const AVAHI_BASE = [
-  '--system',
-  '--print-reply',
-  '--dest=org.freedesktop.Avahi',
-  '/',
-]
+const AVAHI_BASE = ['--system', '--print-reply', '--dest=org.freedesktop.Avahi', '/']
 
 /** Extract the quoted value from a `dbus-send --print-reply` reply line. */
 function parseAvahi(stdout: string): string {
@@ -22,22 +17,19 @@ export const PROBES: Probe[] = [
     source: 'scutil:ComputerName',
     platforms: ['darwin'],
     kind: 'pretty',
-    run: async (env, timeout) =>
-      (await env.run('scutil', ['--get', 'ComputerName'], { timeout })).stdout,
+    run: async (env, timeout) => (await env.run('scutil', ['--get', 'ComputerName'], { timeout })).stdout,
   },
   {
     source: 'scutil:LocalHostName',
     platforms: ['darwin'],
     kind: 'mdns',
-    run: async (env, timeout) =>
-      (await env.run('scutil', ['--get', 'LocalHostName'], { timeout })).stdout,
+    run: async (env, timeout) => (await env.run('scutil', ['--get', 'LocalHostName'], { timeout })).stdout,
   },
   {
     source: 'scutil:HostName',
     platforms: ['darwin'],
     kind: 'static',
-    run: async (env, timeout) =>
-      (await env.run('scutil', ['--get', 'HostName'], { timeout })).stdout,
+    run: async (env, timeout) => (await env.run('scutil', ['--get', 'HostName'], { timeout })).stdout,
   },
   // macOS / Linux / Windows
   {
@@ -51,22 +43,19 @@ export const PROBES: Probe[] = [
     source: 'hostnamectl:static',
     platforms: ['linux'],
     kind: 'static',
-    run: async (env, timeout) =>
-      (await env.run('hostnamectl', ['--static'], { timeout })).stdout,
+    run: async (env, timeout) => (await env.run('hostnamectl', ['--static'], { timeout })).stdout,
   },
   {
     source: 'hostnamectl:transient',
     platforms: ['linux'],
     kind: 'transient',
-    run: async (env, timeout) =>
-      (await env.run('hostnamectl', ['--transient'], { timeout })).stdout,
+    run: async (env, timeout) => (await env.run('hostnamectl', ['--transient'], { timeout })).stdout,
   },
   {
     source: 'hostnamectl:pretty',
     platforms: ['linux'],
     kind: 'pretty',
-    run: async (env, timeout) =>
-      (await env.run('hostnamectl', ['--pretty'], { timeout })).stdout,
+    run: async (env, timeout) => (await env.run('hostnamectl', ['--pretty'], { timeout })).stdout,
   },
   // Linux (Avahi / mDNS via D-Bus)
   {
@@ -75,13 +64,7 @@ export const PROBES: Probe[] = [
     kind: 'mdns',
     run: async (env, timeout) =>
       parseAvahi(
-        (
-          await env.run(
-            'dbus-send',
-            [...AVAHI_BASE, 'org.freedesktop.Avahi.Server.GetHostName'],
-            { timeout },
-          )
-        ).stdout,
+        (await env.run('dbus-send', [...AVAHI_BASE, 'org.freedesktop.Avahi.Server.GetHostName'], { timeout })).stdout,
       ),
   },
   {
@@ -90,13 +73,7 @@ export const PROBES: Probe[] = [
     kind: 'mdns',
     run: async (env, timeout) =>
       parseAvahi(
-        (
-          await env.run(
-            'dbus-send',
-            [...AVAHI_BASE, 'org.freedesktop.Avahi.Server.GetHostNameFqdn'],
-            { timeout },
-          )
-        ).stdout,
+        (await env.run('dbus-send', [...AVAHI_BASE, 'org.freedesktop.Avahi.Server.GetHostNameFqdn'], { timeout })).stdout,
       ),
   },
   // Windows

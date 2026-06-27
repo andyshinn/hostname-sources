@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { collect, withTimeout, TimeoutError } from '../src/collect.js'
+import { describe, expect, it } from 'vitest'
+import { collect, TimeoutError, withTimeout } from '../src/collect.js'
 import type { Probe } from '../src/types.js'
 import { makeEnv } from './fixtures.js'
 
@@ -12,11 +12,7 @@ const value = (source: string, platforms: NodeJS.Platform[], v: string): Probe =
 
 describe('collect — selection', () => {
   it('runs only probes whose platforms include the env platform', async () => {
-    const probes = [
-      value('a', ['darwin'], 'A'),
-      value('b', ['linux'], 'B'),
-      value('c', ['darwin', 'linux'], 'C'),
-    ]
+    const probes = [value('a', ['darwin'], 'A'), value('b', ['linux'], 'B'), value('c', ['darwin', 'linux'], 'C')]
     const { names } = await collect(makeEnv({ platform: 'darwin' }), probes, {
       timeout: 100,
     })
@@ -120,11 +116,7 @@ describe('collect — classification', () => {
   })
 
   it('times out a hanging probe with "timeout after Nms"', async () => {
-    const { errors } = await collect(
-      makeEnv(),
-      [linux(() => new Promise<string>(() => {}))],
-      { timeout: 20 },
-    )
+    const { errors } = await collect(makeEnv(), [linux(() => new Promise<string>(() => {}))], { timeout: 20 })
     expect(errors[0]).toEqual({ source: 's', reason: 'timeout after 20ms' })
   })
 
@@ -148,8 +140,6 @@ describe('withTimeout', () => {
   })
 
   it('rejects with TimeoutError when the deadline passes', async () => {
-    await expect(withTimeout(new Promise<never>(() => {}), 10)).rejects.toBeInstanceOf(
-      TimeoutError,
-    )
+    await expect(withTimeout(new Promise<never>(() => {}), 10)).rejects.toBeInstanceOf(TimeoutError)
   })
 })
