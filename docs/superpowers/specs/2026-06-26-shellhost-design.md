@@ -172,6 +172,7 @@ interface Probe {
 | `avahi:hostname` | linux | `run('dbus-send', [...Avahi.Server.GetHostName])` → parse `string "…"` | `mdns` |
 | `avahi:fqdn` | linux | `run('dbus-send', [...Avahi.Server.GetHostNameFqdn])` → parse `string "…"` | `mdns` |
 | `env:COMPUTERNAME` | win32 | reads `env.COMPUTERNAME` (no shell) | `static` |
+| `derived:mdns` | win32 | synthesizes `` `${COMPUTERNAME ?? os.hostname()}.local` `` (no shell) | `mdns` |
 | `os.hostname` | all | `env.osHostname()` (no shell) | `transient` |
 
 Notes:
@@ -210,6 +211,22 @@ Notes:
   not running → non-zero exit / D-Bus error.
 - `GetDomainName` (returns `local`, a domain not a hostname) is intentionally
   **not** probed.
+- `derived:mdns` is the one **synthesized** source: it does not read from any
+  tool but constructs `` `${base}.local` `` from the first non-empty of
+  `env.COMPUTERNAME` then `env.osHostname()`. If neither yields a non-empty
+  base, `run` throws (→ `errors`) rather than emit a bare `.local`. It exists
+  because Windows has no tool that returns a distinct mDNS name (the `.local`
+  name is `<computername>.local` by convention) and its mDNS responder is not
+  guaranteed, so the value is **unverified** — hence it is **excluded from
+  `DEFAULT_PRIORITY`** (never canonical by default) and appears only in `names`
+  as a pickable option. A caller may opt it in via a custom `priority`.
+
+**Source-ID provenance.** The `source` prefix encodes where a value came from:
+`scutil:`, `hostnamectl:`, `avahi:`, `env:`, the bare `hostname` / `os.hostname`,
+and `derived:` for synthesized values. Consumers can filter on the prefix (e.g.
+`source.startsWith('derived:')` to exclude synthesized names). Provenance is
+deliberately kept in the source namespace, **not** in `kind` (which stays a pure
+role), so the two dimensions never mix.
 
 ### `kind` taxonomy
 
@@ -227,9 +244,11 @@ dimension for every source — grounded in the systemd (`static`/`transient`/
   and is **not** DNS-safe (macOS `scutil:ComputerName`, Linux
   `hostnamectl:pretty`).
 - `mdns` — the link-local Bonjour/multicast-DNS name (resolved as
-  `<name>.local`). macOS `scutil:LocalHostName` (short) and the Linux Avahi
-  probes `avahi:hostname` (short) and `avahi:fqdn` (`.local`). No Windows source
-  maps here in v1.
+  `<name>.local`). macOS `scutil:LocalHostName` (short), the Linux Avahi probes
+  `avahi:hostname` (short) and `avahi:fqdn` (`.local`), and the Windows
+  `derived:mdns` (synthesized `<computername>.local`). Note `derived:mdns` is the
+  only `mdns` value that is synthesized rather than probed (see the
+  source-provenance note above).
 
 These four roles cover every v1 source; format concerns (is a value an FQDN?)
 are intentionally left out of `kind` and can be derived from the value later if
@@ -287,6 +306,11 @@ and the static/active names follow. The `.local`-suffixed `avahi:fqdn` ranks
 won't be preferred as canonical (so canonical isn't `.local`-suffixed on Linux
 desktops). Pretty/space-allowing names sink near the bottom; `os.hostname()` is
 the final fallback.
+
+Note the synthesized `derived:mdns` (Windows `<computername>.local`) is
+deliberately **absent** from `DEFAULT_PRIORITY` — it is never canonical by
+default because it is unverified. It still appears in `names`, and a caller who
+wants it can include `'derived:mdns'` in a custom `priority`.
 
 ## 7. Collection, concurrency & error handling
 
@@ -389,9 +413,13 @@ The README must document, precisely:
   non-systemd systems skip them silently.
 - The Linux Avahi/mDNS probes (`avahi:hostname`, `avahi:fqdn` via `dbus-send`),
   what `.local` means, and that they're absent on minimal/server systems.
-- The Windows sources (`hostname`, `COMPUTERNAME`).
+- The Windows sources (`hostname`, `COMPUTERNAME`), and the synthesized
+  `derived:mdns` (`<computername>.local`) — that it is unverified, excluded from
+  the default canonical pick, and listed only as an option.
 - `os.hostname()` as the cross-platform baseline.
-- The `kind` taxonomy.
+- The `kind` taxonomy, plus the **source-ID provenance** convention (prefixes
+  `scutil:`/`hostnamectl:`/`avahi:`/`env:`/`derived:`) and that `derived:` marks
+  synthesized values.
 - The default priority list and how to override it via `opts.priority`.
 - The silent-failure contract and the `errors` array semantics.
 
