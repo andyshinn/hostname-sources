@@ -387,7 +387,7 @@ All tests use the injected fake `ProbeEnv`; no real OS calls.
     "version": "0.1.0",
     "type": "module",
     "license": "MIT",
-    "engines": { "node": ">=18.19.0" },   // execa 9 floor
+    "engines": { "node": ">=20.19.0" },   // Node 20.19+ (vite dev-toolchain floor; older not supported)
     "files": ["dist"],
     "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } }
   }

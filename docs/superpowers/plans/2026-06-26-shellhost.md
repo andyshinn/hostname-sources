@@ -14,7 +14,7 @@ These apply to **every** task.
 
 - **Runtime dependency:** `execa` only. Dev deps: `typescript`, `vitest`, `@types/node`.
 - **ESM only.** `package.json` `"type": "module"`; no CommonJS output.
-- **Node engines:** `>=18.19.0` (execa 9 floor).
+- **Node engines:** `>=20.19.0` (Node 20.19+; older not supported). This matches the vite dev-toolchain lower bound (`^20.19.0`) — the strictest requirement under vitest 4. vite is transitive via vitest; do not add it as an explicit dev dep.
 - **NodeNext modules:** every relative import MUST end in `.js` (e.g. `import { x } from './types.js'`) even though the source is `.ts`. tsc requires it; Vite/Vitest resolves `.js` → `.ts`.
 - **`verbatimModuleSyntax`:** type-only imports MUST use `import type { ... }`.
 - **Erasable syntax only:** no `enum`, no `namespace`, no constructor parameter-properties. Use union types and explicit field assignment.
@@ -90,7 +90,7 @@ Replace `package.json` with (note: **no** `devDependencies` block — Step 2 add
   "type": "module",
   "license": "MIT",
   "author": "Andy Shinn",
-  "engines": { "node": ">=18.19.0" },
+  "engines": { "node": ">=20.19.0" },
   "files": ["dist"],
   "exports": {
     ".": {
@@ -1479,7 +1479,7 @@ silent and inspectable in an `errors` array.
 pnpm add shellhost
 ```
 
-Requires Node `>=18.19.0`. ESM only.
+Requires Node `>=20.19.0`. ESM only.
 
 ## Usage
 
