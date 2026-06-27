@@ -60,7 +60,7 @@ logic.
 ## 3. Public API
 
 ```ts
-type HostKind = 'dns' | 'pretty' | 'local' | 'fqdn'
+type HostKind = 'static' | 'transient' | 'pretty' | 'mdns'
 
 interface HostNameEntry {
   value: string
@@ -161,14 +161,14 @@ interface Probe {
 | source id | platforms | how it runs | kind |
 |---|---|---|---|
 | `scutil:ComputerName` | darwin | `run('scutil', ['--get', 'ComputerName'])` | `pretty` |
-| `scutil:LocalHostName` | darwin | `run('scutil', ['--get', 'LocalHostName'])` | `local` |
-| `scutil:HostName` | darwin | `run('scutil', ['--get', 'HostName'])` | `fqdn` |
-| `hostname` | darwin, linux, win32 | `run('hostname', [])` | `dns` |
-| `hostnamectl:static` | linux | `run('hostnamectl', ['--static'])` | `dns` |
-| `hostnamectl:transient` | linux | `run('hostnamectl', ['--transient'])` | `dns` |
+| `scutil:LocalHostName` | darwin | `run('scutil', ['--get', 'LocalHostName'])` | `mdns` |
+| `scutil:HostName` | darwin | `run('scutil', ['--get', 'HostName'])` | `static` |
+| `hostname` | darwin, linux, win32 | `run('hostname', [])` | `transient` |
+| `hostnamectl:static` | linux | `run('hostnamectl', ['--static'])` | `static` |
+| `hostnamectl:transient` | linux | `run('hostnamectl', ['--transient'])` | `transient` |
 | `hostnamectl:pretty` | linux | `run('hostnamectl', ['--pretty'])` | `pretty` |
-| `env:COMPUTERNAME` | win32 | reads `env.COMPUTERNAME` (no shell) | `dns` |
-| `os.hostname` | all | `env.osHostname()` (no shell) | `dns` |
+| `env:COMPUTERNAME` | win32 | reads `env.COMPUTERNAME` (no shell) | `static` |
+| `os.hostname` | all | `env.osHostname()` (no shell) | `transient` |
 
 Notes:
 
@@ -183,8 +183,28 @@ Notes:
   classified by `collect` as a probe failure (`empty output`), never `names`.
 - Trimming and empty-detection are owned solely by `collect` (§7), not by
   individual probes.
-- The four-`kind` taxonomy covers every source; no `transient`/`netbios` kinds
-  are needed.
+### `kind` taxonomy
+
+`kind` is a **nominal** property of the *source* (fixed per registry entry,
+not computed from the value). It describes the source's **role** — the same
+dimension for every source — grounded in the systemd (`static`/`transient`/
+`pretty`) and Apple (`ComputerName`/`LocalHostName`/`HostName`) vocabularies:
+
+- `static` — the configured, persistent name set by an admin (Linux
+  `hostnamectl:static`, macOS `scutil:HostName`, Windows `env:COMPUTERNAME`).
+- `transient` — the effective/live name the kernel currently reports, which may
+  have been set statically or at runtime (the `hostname` command,
+  `hostnamectl:transient`, `os.hostname`).
+- `pretty` — a free-form display label that may contain spaces and punctuation
+  and is **not** DNS-safe (macOS `scutil:ComputerName`, Linux
+  `hostnamectl:pretty`).
+- `mdns` — the link-local Bonjour/multicast-DNS name resolved as `<name>.local`
+  (macOS `scutil:LocalHostName`). No Linux/Windows source maps here in v1 (the
+  Linux peer would be Avahi, which is out of scope).
+
+These four roles cover every v1 source; format concerns (is a value an FQDN?)
+are intentionally left out of `kind` and can be derived from the value later if
+needed.
 
 ## 6. Canonical algorithm
 
