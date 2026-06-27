@@ -75,11 +75,25 @@ describe('avahi probes parse the dbus-send reply', () => {
     const { run, calls } = makeRunner({ [AVAHI_SHORT]: { stdout: avahiReply('miniboy') } })
     expect(await get('avahi:hostname').run(makeEnv({ run }), 2000)).toBe('miniboy')
     expect(calls[0]?.cmd).toBe('dbus-send')
+    expect(calls[0]?.args).toEqual([
+      '--system',
+      '--print-reply',
+      '--dest=org.freedesktop.Avahi',
+      '/',
+      'org.freedesktop.Avahi.Server.GetHostName',
+    ])
   })
 
   it('avahi:fqdn → GetHostNameFqdn → .local name', async () => {
-    const { run } = makeRunner({ [AVAHI_FQDN]: { stdout: avahiReply('miniboy.local') } })
+    const { run, calls } = makeRunner({ [AVAHI_FQDN]: { stdout: avahiReply('miniboy.local') } })
     expect(await get('avahi:fqdn').run(makeEnv({ run }), 2000)).toBe('miniboy.local')
+    expect(calls[0]?.args).toEqual([
+      '--system',
+      '--print-reply',
+      '--dest=org.freedesktop.Avahi',
+      '/',
+      'org.freedesktop.Avahi.Server.GetHostNameFqdn',
+    ])
   })
 
   it('throws when the reply cannot be parsed', async () => {

@@ -16,8 +16,11 @@ describe('public API (real OS)', () => {
   })
 
   it('getCanonicalHostName matches getHostNames().canonical', async () => {
-    const [canonical, result] = await Promise.all([getCanonicalHostName(), getHostNames()])
-    expect(canonical).toBe(result.canonical)
+    // Generous timeout so no probe times out differently between the two
+    // independent probe passes — keeps the comparison deterministic.
+    const opts = { timeout: 10_000 }
+    const result = await getHostNames(opts)
+    expect(await getCanonicalHostName(opts)).toBe(result.canonical)
   })
 
   it('never throws even with an absurdly short timeout', async () => {

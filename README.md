@@ -24,7 +24,7 @@ const result = await getHostNames()
 // {
 //   canonical: 'Andy-Mac-Studio',
 //   names: [
-//     { value: 'Andy's Mac Studio', source: 'scutil:ComputerName', kind: 'pretty' },
+//     { value: "Andy's Mac Studio", source: 'scutil:ComputerName', kind: 'pretty' },
 //     { value: 'Andy-Mac-Studio',  source: 'scutil:LocalHostName', kind: 'mdns' },
 //     { value: 'Andy-Mac-Studio',  source: 'hostname',             kind: 'transient' },
 //     { value: 'Andy-Mac-Studio',  source: 'os.hostname',          kind: 'transient' },
@@ -56,6 +56,11 @@ interface HostNameEntry {
   value: string
   source: string // source id, e.g. 'scutil:LocalHostName'
   kind: HostKind
+}
+
+interface HostNameError {
+  source: string
+  reason: string
 }
 
 interface HostNameResult {
@@ -139,8 +144,9 @@ scutil:ComputerName, hostnamectl:pretty, os.hostname
 ```
 
 The short mDNS names lead so the canonical pick is a clean short name on every
-platform; the `.local`-suffixed `avahi:fqdn` and the synthesized `derived:mdns`
-rank low or are excluded. Override the whole order with `opts.priority`. If no
+platform; the `.local`-suffixed `avahi:fqdn` ranks low (near the end of the
+default priority), while the synthesized `derived:mdns` is excluded from the
+default entirely. Override the whole order with `opts.priority`. If no
 priority source produced a value, `canonical` is `null`.
 
 ## License
