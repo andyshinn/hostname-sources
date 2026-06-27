@@ -164,9 +164,9 @@ interface Probe {
 | `scutil:LocalHostName` | darwin | `run('scutil', ['--get', 'LocalHostName'])` | `local` |
 | `scutil:HostName` | darwin | `run('scutil', ['--get', 'HostName'])` | `fqdn` |
 | `hostname` | darwin, linux, win32 | `run('hostname', [])` | `dns` |
-| `hostnamectl:--static` | linux | `run('hostnamectl', ['--static'])` | `dns` |
-| `hostnamectl:--transient` | linux | `run('hostnamectl', ['--transient'])` | `dns` |
-| `hostnamectl:--pretty` | linux | `run('hostnamectl', ['--pretty'])` | `pretty` |
+| `hostnamectl:static` | linux | `run('hostnamectl', ['--static'])` | `dns` |
+| `hostnamectl:transient` | linux | `run('hostnamectl', ['--transient'])` | `dns` |
+| `hostnamectl:pretty` | linux | `run('hostnamectl', ['--pretty'])` | `pretty` |
 | `env:COMPUTERNAME` | win32 | reads `env.COMPUTERNAME` (no shell) | `dns` |
 | `os.hostname` | all | `env.osHostname()` (no shell) | `dns` |
 
@@ -217,12 +217,12 @@ list works cross-platform:
 const DEFAULT_PRIORITY = [
   'scutil:LocalHostName',     // macOS Bonjour/mDNS .local name (DNS-safe)
   'scutil:HostName',          // macOS configured FQDN, when set
-  'hostnamectl:--static',     // Linux static (persistent) name
+  'hostnamectl:static',     // Linux static (persistent) name
   'hostname',                 // active name (macOS/Linux/Windows)
-  'hostnamectl:--transient',  // Linux transient/runtime name
+  'hostnamectl:transient',  // Linux transient/runtime name
   'env:COMPUTERNAME',         // Windows computer name
   'scutil:ComputerName',      // macOS pretty name (spaces/punctuation) — low
-  'hostnamectl:--pretty',     // Linux pretty name (spaces/punctuation) — low
+  'hostnamectl:pretty',     // Linux pretty name (spaces/punctuation) — low
   'os.hostname',              // baseline fallback — last
 ]
 ```
