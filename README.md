@@ -1,16 +1,24 @@
-# shellhost
+# hostname-sources
 
 Probe every native way to get a machine's hostname on **macOS**, **Linux**, and
 **Windows**, collect them all into one structured result (with provenance), and
 pick a canonical name from a documented, overridable priority order.
 
-`shellhost` **never throws** for a missing or failing source — failures are
+`hostname-sources` **never throws** for a missing or failing source — failures are
 silent and inspectable in an `errors` array.
+
+## Vibe Coded Warning
+
+This package was **vibe coded** — built largely with the help of an AI coding
+assistant. It is tested and works for me, but it has not been battle-hardened in
+production. Read the source, run it in your own environment, and **verify it does
+what you need** before depending on it for anything important. Issues and PRs
+welcome.
 
 ## Install
 
 ```sh
-pnpm add shellhost
+pnpm add @andyshinn/hostname-sources
 ```
 
 Requires Node `>=20.19.0`. ESM only.
@@ -18,7 +26,7 @@ Requires Node `>=20.19.0`. ESM only.
 ## Usage
 
 ```ts
-import { getHostNames, getCanonicalHostName } from 'shellhost'
+import { getHostNames, getCanonicalHostName } from '@andyshinn/hostname-sources'
 
 const result = await getHostNames()
 // {

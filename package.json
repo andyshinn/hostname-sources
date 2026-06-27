@@ -1,5 +1,5 @@
 {
-  "name": "shellhost",
+  "name": "@andyshinn/hostname-sources",
   "version": "0.1.0",
   "description": "Probe every native hostname source on macOS, Linux, and Windows; collect them with provenance and pick a canonical name.",
   "type": "module",
@@ -18,6 +18,9 @@
     }
   },
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "pnpm build",
