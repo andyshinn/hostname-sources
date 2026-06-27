@@ -50,6 +50,8 @@ a deliberate priority.
 - Linux FQDN sources (`hostname -f`, `dnsdomainname`, `/etc/hostname`).
 - Windows PowerShell / CIM FQDN sources.
 - Reverse-DNS / network-derived FQDN via `node:dns`.
+- Avahi `GetDomainName` probe and the `gdbus` transport — v1 ships only the
+  `dbus-send` `GetHostName` / `GetHostNameFqdn` mDNS probes.
 - CommonJS output. ESM only.
 - Caching of results, synchronous API, value normalization beyond trimming.
 
@@ -167,6 +169,8 @@ interface Probe {
 | `hostnamectl:static` | linux | `run('hostnamectl', ['--static'])` | `static` |
 | `hostnamectl:transient` | linux | `run('hostnamectl', ['--transient'])` | `transient` |
 | `hostnamectl:pretty` | linux | `run('hostnamectl', ['--pretty'])` | `pretty` |
+| `avahi:hostname` | linux | `run('dbus-send', [...Avahi.Server.GetHostName])` → parse `string "…"` | `mdns` |
+| `avahi:fqdn` | linux | `run('dbus-send', [...Avahi.Server.GetHostNameFqdn])` → parse `string "…"` | `mdns` |
 | `env:COMPUTERNAME` | win32 | reads `env.COMPUTERNAME` (no shell) | `static` |
 | `os.hostname` | all | `env.osHostname()` (no shell) | `transient` |
 
@@ -183,6 +187,30 @@ Notes:
   classified by `collect` as a probe failure (`empty output`), never `names`.
 - Trimming and empty-detection are owned solely by `collect` (§7), not by
   individual probes.
+- `avahi:hostname` and `avahi:fqdn` query the Avahi (Linux zeroconf/mDNS) daemon
+  over the system D-Bus. Full invocation (args passed as an array, no shell):
+  ```
+  dbus-send --system --print-reply --dest=org.freedesktop.Avahi /
+            org.freedesktop.Avahi.Server.GetHostName       # → 'miniboy'
+            org.freedesktop.Avahi.Server.GetHostNameFqdn   # → 'miniboy.local'
+  ```
+  Reply format (validated on a real Linux+Avahi host `miniboy`):
+  ```
+  method return time=… sender=… -> destination=… serial=… reply_serial=2
+     string "miniboy.local"
+  ```
+  These two probes are the **only** v1 probes that parse their output — their
+  `run()` extracts the quoted value via the JS regex `/string "([^"]+)"/`
+  (capture group 1), throwing if the reply can't be parsed. This is the
+  JavaScript equivalent of the shell one-liner `grep -oP 'string "\K[^"]+'`;
+  PCRE's `\K` (reset match start) is unsupported by JS `RegExp`, so we use a
+  capture group instead. All other command probes return stdout verbatim.
+- The Avahi probes fail silently (routed to `errors`) when the daemon is absent
+  (common on minimal servers/containers): `dbus-send` missing → `ENOENT`; daemon
+  not running → non-zero exit / D-Bus error.
+- `GetDomainName` (returns `local`, a domain not a hostname) is intentionally
+  **not** probed.
+
 ### `kind` taxonomy
 
 `kind` is a **nominal** property of the *source* (fixed per registry entry,
@@ -198,9 +226,10 @@ dimension for every source — grounded in the systemd (`static`/`transient`/
 - `pretty` — a free-form display label that may contain spaces and punctuation
   and is **not** DNS-safe (macOS `scutil:ComputerName`, Linux
   `hostnamectl:pretty`).
-- `mdns` — the link-local Bonjour/multicast-DNS name resolved as `<name>.local`
-  (macOS `scutil:LocalHostName`). No Linux/Windows source maps here in v1 (the
-  Linux peer would be Avahi, which is out of scope).
+- `mdns` — the link-local Bonjour/multicast-DNS name (resolved as
+  `<name>.local`). macOS `scutil:LocalHostName` (short) and the Linux Avahi
+  probes `avahi:hostname` (short) and `avahi:fqdn` (`.local`). No Windows source
+  maps here in v1.
 
 These four roles cover every v1 source; format concerns (is a value an FQDN?)
 are intentionally left out of `kind` and can be derived from the value later if
@@ -235,21 +264,29 @@ list works cross-platform:
 
 ```ts
 const DEFAULT_PRIORITY = [
-  'scutil:LocalHostName',     // macOS Bonjour/mDNS .local name (DNS-safe)
+  'scutil:LocalHostName',     // macOS Bonjour/mDNS short name (DNS-safe)
+  'avahi:hostname',           // Linux Avahi/mDNS short name (DNS-safe)
   'scutil:HostName',          // macOS configured FQDN, when set
-  'hostnamectl:static',     // Linux static (persistent) name
+  'hostnamectl:static',       // Linux static (persistent) name
   'hostname',                 // active name (macOS/Linux/Windows)
-  'hostnamectl:transient',  // Linux transient/runtime name
+  'hostnamectl:transient',    // Linux transient/runtime name
+  'avahi:fqdn',               // Linux Avahi/mDNS .local FQDN (suffixed)
   'env:COMPUTERNAME',         // Windows computer name
   'scutil:ComputerName',      // macOS pretty name (spaces/punctuation) — low
-  'hostnamectl:pretty',     // Linux pretty name (spaces/punctuation) — low
+  'hostnamectl:pretty',       // Linux pretty name (spaces/punctuation) — low
   'os.hostname',              // baseline fallback — last
 ]
 ```
 
-Rationale: the Bonjour `LocalHostName` is the most reliable DNS-safe machine
-name on macOS; a configured FQDN ranks just below it; pretty/space-allowing
-names sink near the bottom; `os.hostname()` is the final fallback.
+Rationale: the short Bonjour/mDNS names are the most reliable DNS-safe machine
+names and lead — `scutil:LocalHostName` (macOS) and its Linux peer
+`avahi:hostname`, which usually equals the static hostname so canonical stays a
+clean **short** name on both platforms. A configured FQDN (`scutil:HostName`)
+and the static/active names follow. The `.local`-suffixed `avahi:fqdn` ranks
+**below** the conventional names — it stays in `names` as a listed option but
+won't be preferred as canonical (so canonical isn't `.local`-suffixed on Linux
+desktops). Pretty/space-allowing names sink near the bottom; `os.hostname()` is
+the final fallback.
 
 ## 7. Collection, concurrency & error handling
 
@@ -350,6 +387,8 @@ The README must document, precisely:
   often unset.
 - The three Linux `hostnamectl` names (static, transient, pretty) and that
   non-systemd systems skip them silently.
+- The Linux Avahi/mDNS probes (`avahi:hostname`, `avahi:fqdn` via `dbus-send`),
+  what `.local` means, and that they're absent on minimal/server systems.
 - The Windows sources (`hostname`, `COMPUTERNAME`).
 - `os.hostname()` as the cross-platform baseline.
 - The `kind` taxonomy.
