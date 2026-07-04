@@ -1,6 +1,6 @@
 {
   "name": "@andyshinn/hostname-sources",
-  "version": "0.1.0-dev.0",
+  "version": "0.1.0",
   "description": "Probe every native hostname source on macOS, Linux, and Windows; collect them with provenance and pick a canonical name.",
   "type": "module",
   "license": "MIT",
